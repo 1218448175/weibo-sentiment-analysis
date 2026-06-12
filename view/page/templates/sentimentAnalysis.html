@@ -1,0 +1,186 @@
+{% extends 'base.html' %}
+{% block title %}舆情分析{% endblock %}
+{% block content %}
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-md-12 mb-4 mt-1">
+                <div class="d-flex flex-wrap justify-content-between align-items-center">
+                    <h4 class="font-weight-bold">舆情概览 (基于数据库预存分析)</h4>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-lg-6">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between">
+                        <div class="header-title">
+                            <h4 class="card-title">全站热词情感分布柱状图</h4>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div id="hotBarMain" style="width:100%;height:450px"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-6">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between">
+                        <div class="header-title">
+                            <h4 class="card-title">情感占比权重树形图</h4>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div id="hotTreeMapMain" style="width:100%;height:450px"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-6">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between">
+                        <div class="header-title">
+                            <h4 class="card-title">内容与评论舆情对比饼图</h4>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div id="contentPieMain" style="width:100%;height:450px;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-6">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between">
+                        <div class="header-title">
+                            <h4 class="card-title">热视频/热评词 TOP 15</h4>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div id="hotData15Main" style="width:100%;height:450px;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}
+
+{% block echarts %}
+    <script>
+        // 定义全局情感颜色映射，确保全站一致
+        const sentimentColors = {
+            '正面': '#28a745', // 绿色
+            '负面': '#dc3545', // 红色
+            '中性': '#6c757d'  // 灰色
+        };
+
+        // 1. 热词情感柱状图
+        (function () {
+            var chartDom = document.getElementById('hotBarMain');
+            var myChart = echarts.init(chartDom);
+            var xData = {{ xHotBarData | tojson }};
+            var yData = {{ yHotBarData | tojson }};
+
+            var option = {
+                title: {text: '情感计数统计'},
+                tooltip: {trigger: 'axis'},
+                xAxis: {type: 'category', data: xData},
+                yAxis: {type: 'value'},
+                series: [{
+                    name: '个数',
+                    type: 'bar',
+                    data: yData,
+                    barWidth: '40%',
+                    itemStyle: {
+                        color: function (params) {
+                            return sentimentColors[params.name] || '#5773ff';
+                        }
+                    }
+                }]
+            };
+            myChart.setOption(option);
+        })();
+
+        // 2. 热词树形图
+        (function () {
+            var chartDom = document.getElementById('hotTreeMapMain');
+            var myChart = echarts.init(chartDom);
+            var option = {
+                tooltip: {},
+                series: [{
+                    type: 'treemap',
+                    data: {{ hotTreeMapData | tojson }}.map(item => {
+                        return {
+                            ...item,
+                            itemStyle: {color: sentimentColors[item.name]}
+                        };
+                    })
+                }]
+            };
+            myChart.setOption(option);
+        })();
+
+        // 3. 双层饼图（内圈：评论，外圈：文章）
+        (function () {
+            var chartDom = document.getElementById('contentPieMain');
+            var myChart = echarts.init(chartDom);
+            var option = {
+                tooltip: {trigger: 'item', formatter: '{a} <br/>{b}: {c} ({d}%)'},
+                legend: {bottom: '0', data: ['正面', '负面', '中性']},
+                series: [
+                    {
+                        name: '评论情感',
+                        type: 'pie',
+                        selectedMode: 'single',
+                        radius: [0, '35%'],
+                        label: {position: 'inner', fontSize: 10, color: '#fff'},
+                        data: {{ commentPieData | tojson }}.map(item => {
+                            return {...item, itemStyle: {color: sentimentColors[item.name]}};
+                        })
+                    },
+                    {
+                        name: '文章情感',
+                        type: 'pie',
+                        radius: ['50%', '70%'],
+                        label: {formatter: '{b}: {d}%'},
+                        data: {{ articlePieData | tojson }}.map(item => {
+                            return {...item, itemStyle: {color: sentimentColors[item.name]}};
+                        })
+                    }
+                ]
+            };
+            myChart.setOption(option);
+        })();
+
+        // 4. 热词 TOP 15
+        (function () {
+            var chartDom = document.getElementById('hotData15Main');
+            var myChart = echarts.init(chartDom);
+            var option = {
+                tooltip: {trigger: 'axis', axisPointer: {type: 'shadow'}},
+                grid: {left: '3%', right: '4%', bottom: '3%', containLabel: true},
+                xAxis: {type: 'value'},
+                yAxis: {type: 'category', data: {{ xHotData15 | tojson }}},
+                series: [{
+                    name: '频次',
+                    type: 'bar',
+                    data: {{ yHotData15 | tojson }},
+                    itemStyle: {color: '#5773ff'}
+                }]
+            };
+            myChart.setOption(option);
+        })();
+
+        // 统一响应式处理
+        window.addEventListener('resize', function () {
+            const instances = [
+                'hotBarMain', 'hotTreeMapMain', 'contentPieMain', 'hotData15Main'
+            ];
+            instances.forEach(id => {
+                const chart = echarts.getInstanceByDom(document.getElementById(id));
+                if (chart) chart.resize();
+            });
+        });
+    </script>
+{% endblock %}

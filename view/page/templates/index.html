@@ -1,0 +1,329 @@
+{% extends 'base.html' %}
+{% block title %}首页{% endblock %}
+{% block content %}
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-md-12 mb-4 mt-1">
+                <div class="d-flex flex-wrap justify-content-between align-items-center">
+                    <h4 class="font-weight-bold">首页</h4>
+
+                </div>
+            </div>
+            <div class="col-lg-8 col-md-12">
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="card">
+                            <div class="card-body">
+                                <div class="d-flex align-items-center">
+                                    <div class="">
+                                        <p class="mb-2 text-secondary">微博文章总量</p>
+                                        <div class="d-flex flex-wrap justify-content-start align-items-center">
+                                            <h5 class="mb-0 font-weight-bold" id="totalArticle">无数据</h5>
+
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card">
+                            <div class="card-body">
+                                <div class="d-flex align-items-center">
+                                    <div class="">
+                                        <p class="mb-2 text-secondary">最高点赞微博-作者</p>
+                                        <div class="d-flex flex-wrap justify-content-start align-items-center">
+                                            <h5 class="mb-0 font-weight-bold" id="topAuthor">无数据</h5>
+
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card">
+                            <div class="card-body">
+                                <div class="d-flex align-items-center">
+                                    <div class="">
+                                        <p class="mb-2 text-secondary">微博点赞最多-城市</p>
+                                        <div class="d-flex flex-wrap justify-content-start align-items-center">
+                                            <h5 class="mb-0 font-weight-bold" id="topRegion">无数据</h5>
+
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-12">
+                        <div class="card">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-center flex-wrap">
+                                    <h4 class="font-weight-bold">最近七天微博发布量</h4>
+
+                                </div>
+                                <div id="article7fbl" style="width: 100%;height: 300px" class="custom-chart"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-4 col-md-8">
+                <div class="card card-block card-stretch card-height">
+                    <div class="card-header card-header-border d-flex justify-content-between">
+                        <div class="header-title">
+                            <h4 class="card-title">微博点赞量Top6</h4>
+                        </div>
+                    </div>
+                    <div class="card-body-list">
+                        <ul class="list-style-3 mb-0" id="topArticle">
+
+                        </ul>
+                    </div>
+                </div>
+
+            </div>
+            <div class="col-lg-4 col-md-6">
+                <div class="card">
+                    <div class="card-body">
+                        <h4 class="font-weight-bold mb-3">微博类型占比饼状图</h4>
+                        <div id="articleTypeZb" style="width:100%;height:450px"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-4 col-md-6">
+                <div class="card">
+                    <div class="card-body">
+                        <h4 class="font-weight-bold mb-3">评论用户名词云图</h4>
+                        <img style="width:100%" src="/static/comment_user_cloud.jpg" alt="">
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-4 col-md-6">
+                <div class="card">
+                    <div class="card-body">
+                        <h4 class="font-weight-bold mb-3">评论用户时间占比环形饼状图</h4>
+                        <div id="commentUserZb" style="width:100%;height:450px"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- Page end  -->
+    </div>
+{% endblock %}
+{% block echarts %}
+    <script>
+
+        function truncateString(str, length) {
+            // 字符串截断函数
+            if (str.length > length) {
+                return str.slice(0, length) + '...'
+            } else {
+                return str
+            }
+        }
+
+        function getHomePageData() {
+            $.get('/page/homePageData')
+                .done(function (result) {
+                    $('#totalArticle').text(result.totalArticle + '个')
+                    $('#topAuthor').text(result.topAuthor)
+                    $('#topRegion').text(result.topRegion)
+                    let topArticles = result.topArticles
+                    $('#topArticle').empty()
+                    for (let i = 0; i < topArticles.length; i++) {
+                        const article = topArticles[i]
+                        $("#topArticle").append('<li class="p-3 list-item d-flexjustify-content-start align-items-center">' +
+                            '<div class="list-style-detail ml-3 mr-2">' +
+                            '<p class="mb-0">' + truncateString(article[0], 20) +
+                            '</p>' +
+                            '</div>' +
+                            '<div class="list-style-action d-flex justify-content-end ml-auto">' +
+                            '<h6 class="font-weight-bold">' + article[1] + '👍</h6>' +
+                            '</div>' +
+                            '</li>')
+                    }
+                })
+                .fail(function () {
+                    console.error('获取数据失败，请检查后端接口')
+                })
+
+        }
+
+        $(function () {
+            getHomePageData()
+            const timeId = setInterval(() => {
+                getHomePageData()
+            }, 300000)  // 5分钟执行一次
+        })
+
+    </script>
+    <script>
+        // 删除了 import 语句，因为 CDN 引入后全局已有 echarts 对象
+        $(function () {
+            let chartDom = document.getElementById('article7fbl');
+
+            // 检查容器是否存在且高度不为0
+            if (!chartDom) {
+                console.error("找不到 ID 为 article7fbl 的容器");
+                return;
+            }
+
+            let myChart = echarts.init(chartDom);
+
+            // 打印数据确保后端传过来了
+            console.log("X轴数据:", {{ xAxis7ArticleData|tojson }});
+            console.log("Y轴数据:", {{ yAxis7ArticleData|tojson }});
+
+            let option = {
+                tooltip: {trigger: 'axis'}, // 建议加上，鼠标悬浮有提示
+                xAxis: {
+                    name: '日期',
+                    type: 'category',
+                    boundaryGap: false,
+                    data: {{ xAxis7ArticleData|tojson }}
+                },
+                yAxis: {
+                    name: '发布数量',
+                    type: 'value'
+                },
+                series: [
+                    {
+                        data: {{ yAxis7ArticleData|tojson }},
+                        type: 'line',
+                        smooth: true, // 让线条平滑点更好看
+                        areaStyle: {
+                            color: 'rgba(54, 162, 235, 0.3)' // 给个颜色
+                        }
+                    }
+                ]
+            };
+
+            myChart.setOption(option);
+
+            // 响应式支持：窗口变大小时图表自动重绘
+            window.addEventListener('resize', function () {
+                myChart.resize();
+            });
+        });
+    </script>
+    <script>
+        var chartDom = document.getElementById('articleTypeZb');
+        var myChart = echarts.init(chartDom);
+        var option;
+
+        option = {
+            tooltip: {
+                trigger: 'item',
+                formatter: '{b}: {c}个 ({d}%)'
+            },
+            legend: {
+                orient: 'horizontal',
+                bottom: '5',
+                type: 'scroll',
+                pageIconSize: 10
+            },
+            series: [
+                {
+                    name: '微博类型占比',
+                    type: 'pie',
+                    radius: '65%', // 稍微缩小外半径，给文字留出空间
+                    center: ['50%', '45%'],
+                    avoidLabelOverlap: true, // 关键：自动避让，防止标签重叠
+                    itemStyle: {
+                        borderRadius: 6,
+                        borderColor: '#fff',
+                        borderWidth: 2
+                    },
+                    label: {
+                        show: true,
+                        position: 'outside',
+                        // 重点优化：显示名称和百分比，\n 代表换行，让排版更整齐
+                        formatter: '{b}\n{d}%',
+                        fontSize: 12,
+                        color: '#333'
+                    },
+                    // 引导线样式优化
+                    labelLine: {
+                        show: true,
+                        length: 15,    // 第一段线长
+                        length2: 10,   // 第二段线长
+                        smooth: true   // 线条平滑
+                    },
+                    emphasis: {
+                        label: {
+                            show: true,
+                            fontSize: 14,
+                            fontWeight: 'bold',
+                            formatter: '{b}\n{c}个' // 悬停时显示具体个数
+                        }
+                    },
+                    data: {{ articleTypeData | tojson }}
+                }
+            ]
+        };
+
+        option && myChart.setOption(option);
+    </script>
+    <script>
+        // 使用 jQuery 的 Ready 函数确保 DOM 已加载，防止找不到 'commentUserZb'
+        $(function () {
+            var chartDom = document.getElementById('commentUserZb');
+            // 健壮性检查：如果页面上没有这个 ID，直接返回不执行，防止报错
+            if (!chartDom) return;
+
+            var myChart = echarts.init(chartDom);
+            var option;
+
+            option = {
+                tooltip: {
+                    trigger: 'item'
+                },
+                legend: {
+                    top: '5%',
+                    left: 'center'
+                },
+                series: [
+                    {
+                        name: '评论用户时间占比',
+                        type: 'pie',
+                        radius: ['40%', '70%'],
+                        avoidLabelOverlap: false,
+                        itemStyle: {
+                            borderRadius: 10,
+                            borderColor: '#fff',
+                            borderWidth: 2
+                        },
+                        label: {
+                            show: false,
+                            position: 'center'
+                        },
+                        emphasis: {
+                            label: {
+                                show: true,
+                                fontSize: 40,
+                                fontWeight: 'bold'
+                            }
+                        },
+                        labelLine: {
+                            show: false
+                        },
+                        // 安全性：使用 |tojson 确保数据格式正确且防止 XSS
+                        data: {{ commentData | tojson }}
+                    }
+                ]
+            };
+
+            // 核心修正：必须调用 setOption 才能渲染出图表
+            if (option && typeof option === 'object') {
+                myChart.setOption(option);
+            }
+
+            // 可选：增加响应式支持，确保窗口缩放时图表不缩成一团
+            window.addEventListener('resize', function () {
+                myChart.resize();
+            });
+        });
+    </script>
+{% endblock %}
